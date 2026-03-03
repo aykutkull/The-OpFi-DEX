@@ -1,0 +1,1429 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>OpFi — Bitcoin Layer 1 DEX</title>
+<style>
+  :root {
+    --bg:        #080b10;
+    --bg2:       #0e1420;
+    --surface:   #131924;
+    --surface2:  #1a2333;
+    --border:    #1f2d42;
+    --border2:   #2a3d57;
+    --accent:    #f7931a;
+    --accent2:   #ffb347;
+    --blue:      #4a9eff;
+    --green:     #3ecf8e;
+    --purple:    #a78bfa;
+    --red:       #f87171;
+    --text:      #e2e8f4;
+    --muted:     #7a8ea8;
+    --muted2:    #5a6e88;
+    --r:         14px;
+    --r-sm:      8px;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    font-size: 15px;
+    line-height: 1.65;
+    overflow-x: hidden;
+  }
+
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { color: var(--accent2); }
+
+  /* ── NOISE OVERLAY ─────────────────────────────── */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* ── GRADIENT ORB ──────────────────────────────── */
+  .orb {
+    position: fixed;
+    border-radius: 50%;
+    filter: blur(120px);
+    opacity: 0.18;
+    pointer-events: none;
+    z-index: 0;
+  }
+  .orb-1 { width: 700px; height: 700px; background: var(--accent); top: -200px; left: -200px; }
+  .orb-2 { width: 500px; height: 500px; background: var(--blue);   bottom: -100px; right: -100px; }
+  .orb-3 { width: 400px; height: 400px; background: var(--purple); top: 40%; left: 50%; transform: translate(-50%,-50%); opacity: 0.1; }
+
+  /* ── NAV ───────────────────────────────────────── */
+  nav {
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 40px;
+    height: 64px;
+    background: rgba(8,11,16,0.82);
+    backdrop-filter: blur(18px);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .nav-logo {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 1.2rem;
+    font-weight: 700;
+    letter-spacing: -0.5px;
+    color: var(--text);
+  }
+
+  .nav-logo .icon {
+    width: 32px; height: 32px;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 0.9rem;
+    color: #000;
+    font-weight: 900;
+    flex-shrink: 0;
+  }
+
+  .nav-links { display: flex; gap: 6px; }
+  .nav-links a {
+    padding: 6px 14px;
+    border-radius: var(--r-sm);
+    color: var(--muted);
+    font-size: 0.88rem;
+    transition: color 0.15s, background 0.15s;
+  }
+  .nav-links a:hover { color: var(--text); background: var(--surface); }
+
+  .nav-badge {
+    padding: 5px 12px;
+    background: rgba(247,147,26,0.12);
+    border: 1px solid rgba(247,147,26,0.3);
+    border-radius: 99px;
+    color: var(--accent);
+    font-size: 0.78rem;
+    font-weight: 600;
+  }
+
+  /* ── SECTIONS ──────────────────────────────────── */
+  section { position: relative; z-index: 1; }
+
+  .container { max-width: 1100px; margin: 0 auto; padding: 0 24px; }
+
+  /* ── HERO ──────────────────────────────────────── */
+  .hero {
+    padding: 100px 24px 80px;
+    text-align: center;
+  }
+
+  .hero-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 14px;
+    background: rgba(247,147,26,0.1);
+    border: 1px solid rgba(247,147,26,0.25);
+    border-radius: 99px;
+    font-size: 0.8rem;
+    color: var(--accent);
+    font-weight: 600;
+    margin-bottom: 28px;
+    letter-spacing: 0.3px;
+  }
+
+  .hero-pill .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); animation: pulse 2s infinite; }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50%       { opacity: 0.4; }
+  }
+
+  .hero h1 {
+    font-size: clamp(2.6rem, 6vw, 4.5rem);
+    font-weight: 800;
+    line-height: 1.1;
+    letter-spacing: -2px;
+    margin-bottom: 20px;
+    background: linear-gradient(135deg, #fff 30%, var(--muted) 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .hero h1 .accent {
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .hero-sub {
+    font-size: 1.15rem;
+    color: var(--muted);
+    max-width: 580px;
+    margin: 0 auto 40px;
+    line-height: 1.7;
+  }
+
+  .hero-cta {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    flex-wrap: wrap;
+  }
+
+  .btn {
+    padding: 13px 28px;
+    border-radius: var(--r-sm);
+    font-size: 0.95rem;
+    font-weight: 600;
+    border: none;
+    cursor: pointer;
+    transition: all 0.2s;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    text-decoration: none;
+  }
+
+  .btn-primary {
+    background: var(--accent);
+    color: #000;
+  }
+  .btn-primary:hover { background: var(--accent2); color: #000; transform: translateY(-1px); box-shadow: 0 8px 24px rgba(247,147,26,0.3); }
+
+  .btn-ghost {
+    background: transparent;
+    color: var(--text);
+    border: 1px solid var(--border2);
+  }
+  .btn-ghost:hover { background: var(--surface); color: var(--text); border-color: var(--border2); }
+
+  /* ── STATS ─────────────────────────────────────── */
+  .stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 1px;
+    background: var(--border);
+    border: 1px solid var(--border);
+    border-radius: var(--r);
+    overflow: hidden;
+    margin: 60px 0;
+  }
+
+  .stat {
+    background: var(--surface);
+    padding: 28px 24px;
+    text-align: center;
+  }
+
+  .stat-num {
+    font-size: 2rem;
+    font-weight: 800;
+    letter-spacing: -1px;
+    color: var(--text);
+    line-height: 1;
+  }
+
+  .stat-num .unit { font-size: 1rem; color: var(--accent); font-weight: 700; }
+  .stat-label { font-size: 0.8rem; color: var(--muted); margin-top: 6px; text-transform: uppercase; letter-spacing: 0.6px; }
+
+  /* ── ARCHITECTURE DIAGRAM ──────────────────────── */
+  .arch {
+    padding: 80px 0;
+    border-top: 1px solid var(--border);
+  }
+
+  .section-title {
+    text-align: center;
+    margin-bottom: 48px;
+  }
+
+  .section-title h2 {
+    font-size: 2rem;
+    font-weight: 800;
+    letter-spacing: -1px;
+    margin-bottom: 10px;
+  }
+
+  .section-title p { color: var(--muted); font-size: 0.95rem; }
+
+  .arch-diagram {
+    display: flex;
+    align-items: stretch;
+    justify-content: center;
+    gap: 0;
+    flex-wrap: wrap;
+    position: relative;
+  }
+
+  .arch-layer {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    min-width: 160px;
+    flex: 1;
+    max-width: 220px;
+  }
+
+  .arch-label {
+    font-size: 0.72rem;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: var(--muted2);
+    font-weight: 600;
+    padding: 4px 10px;
+    border: 1px solid var(--border);
+    border-radius: 99px;
+    background: var(--surface);
+  }
+
+  .arch-box {
+    width: 100%;
+    padding: 16px 14px;
+    border-radius: var(--r);
+    border: 1px solid var(--border);
+    background: var(--surface);
+    text-align: center;
+    font-size: 0.88rem;
+    font-weight: 600;
+    transition: border-color 0.2s, background 0.2s;
+    cursor: default;
+    position: relative;
+  }
+
+  .arch-box:hover { border-color: var(--border2); background: var(--surface2); }
+
+  .arch-box .box-icon {
+    font-size: 1.4rem;
+    display: block;
+    margin-bottom: 6px;
+  }
+
+  .arch-box .box-name { color: var(--text); }
+  .arch-box .box-desc { font-size: 0.75rem; color: var(--muted); font-weight: 400; margin-top: 4px; }
+
+  .arch-box.accent-border { border-color: rgba(247,147,26,0.35); }
+  .arch-box.blue-border   { border-color: rgba(74,158,255,0.35); }
+  .arch-box.green-border  { border-color: rgba(62,207,142,0.35); }
+  .arch-box.purple-border { border-color: rgba(167,139,250,0.35); }
+
+  .arch-arrow {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 8px;
+    color: var(--muted2);
+    font-size: 1.2rem;
+    flex-shrink: 0;
+    align-self: center;
+    margin-top: 24px;
+  }
+
+  /* ── CONTRACTS ─────────────────────────────────── */
+  .contracts { padding: 80px 0; border-top: 1px solid var(--border); }
+
+  .contract-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 20px;
+  }
+
+  .contract-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--r);
+    padding: 24px;
+    transition: border-color 0.2s, transform 0.2s, box-shadow 0.2s;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .contract-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    border-radius: var(--r) var(--r) 0 0;
+  }
+
+  .contract-card.orange::before { background: linear-gradient(90deg, var(--accent), transparent); }
+  .contract-card.blue::before   { background: linear-gradient(90deg, var(--blue), transparent); }
+  .contract-card.green::before  { background: linear-gradient(90deg, var(--green), transparent); }
+  .contract-card.purple::before { background: linear-gradient(90deg, var(--purple), transparent); }
+
+  .contract-card:hover {
+    border-color: var(--border2);
+    transform: translateY(-2px);
+    box-shadow: 0 12px 32px rgba(0,0,0,0.4);
+  }
+
+  .contract-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 14px;
+  }
+
+  .contract-icon {
+    width: 40px; height: 40px;
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.1rem;
+    flex-shrink: 0;
+  }
+
+  .orange .contract-icon { background: rgba(247,147,26,0.15); color: var(--accent); }
+  .blue   .contract-icon { background: rgba(74,158,255,0.15);  color: var(--blue); }
+  .green  .contract-icon { background: rgba(62,207,142,0.15);  color: var(--green); }
+  .purple .contract-icon { background: rgba(167,139,250,0.15); color: var(--purple); }
+
+  .contract-title h3 { font-size: 1rem; font-weight: 700; margin-bottom: 2px; }
+  .contract-title p  { font-size: 0.78rem; color: var(--muted); }
+
+  .contract-desc { font-size: 0.87rem; color: var(--muted); margin-bottom: 16px; line-height: 1.6; }
+
+  .method-list { display: flex; flex-direction: column; gap: 6px; }
+
+  .method {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    padding: 7px 10px;
+    background: var(--bg2);
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    font-size: 0.8rem;
+  }
+
+  .method-name {
+    font-family: 'Consolas', 'Cascadia Code', monospace;
+    font-weight: 600;
+  }
+
+  .orange .method-name { color: var(--accent); }
+  .blue   .method-name { color: var(--blue); }
+  .green  .method-name { color: var(--green); }
+  .purple .method-name { color: var(--purple); }
+
+  .method-sig { color: var(--muted2); font-family: monospace; font-size: 0.75rem; }
+
+  /* ── AMM FORMULA ───────────────────────────────── */
+  .formula { padding: 80px 0; border-top: 1px solid var(--border); }
+
+  .formula-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 24px;
+  }
+
+  @media (max-width: 700px) { .formula-grid { grid-template-columns: 1fr; } }
+
+  .formula-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--r);
+    padding: 28px;
+  }
+
+  .formula-card h3 { font-size: 1rem; font-weight: 700; margin-bottom: 16px; color: var(--text); }
+
+  .formula-eq {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: var(--r-sm);
+    padding: 20px;
+    font-family: 'Consolas', 'Cascadia Code', monospace;
+    font-size: 1rem;
+    color: var(--blue);
+    margin-bottom: 16px;
+    text-align: center;
+    letter-spacing: 0.5px;
+  }
+
+  .formula-eq .comment { color: var(--muted2); font-size: 0.78rem; display: block; margin-top: 6px; }
+
+  .formula-steps { display: flex; flex-direction: column; gap: 10px; }
+
+  .formula-step {
+    display: flex;
+    gap: 12px;
+    font-size: 0.85rem;
+  }
+
+  .step-num {
+    width: 22px; height: 22px;
+    border-radius: 50%;
+    background: var(--surface2);
+    border: 1px solid var(--border2);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 0.7rem;
+    font-weight: 700;
+    color: var(--muted);
+    flex-shrink: 0;
+    margin-top: 1px;
+  }
+
+  .step-text { color: var(--muted); line-height: 1.5; }
+  .step-text code { color: var(--text); font-family: monospace; font-size: 0.82rem; background: var(--surface2); padding: 1px 5px; border-radius: 4px; }
+
+  /* ── FILE TREE ─────────────────────────────────── */
+  .tree { padding: 80px 0; border-top: 1px solid var(--border); }
+
+  .tree-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 24px;
+  }
+
+  @media (max-width: 700px) { .tree-grid { grid-template-columns: 1fr; } }
+
+  .tree-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--r);
+    overflow: hidden;
+  }
+
+  .tree-header {
+    padding: 14px 18px;
+    border-bottom: 1px solid var(--border);
+    font-size: 0.8rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .tree-header .dot { width: 8px; height: 8px; border-radius: 50%; }
+
+  .tree-body {
+    padding: 16px 18px;
+    font-family: 'Consolas', 'Cascadia Code', monospace;
+    font-size: 0.82rem;
+    line-height: 1.9;
+  }
+
+  .tree-line { display: flex; gap: 6px; }
+  .tree-indent { color: var(--border2); }
+  .tree-dir  { color: var(--blue); font-weight: 600; }
+  .tree-file { color: var(--text); }
+  .tree-ext  { color: var(--muted2); }
+  .tree-badge {
+    font-size: 0.65rem;
+    padding: 1px 5px;
+    border-radius: 4px;
+    font-weight: 600;
+    margin-left: 4px;
+    vertical-align: middle;
+  }
+  .badge-as  { background: rgba(62,207,142,0.15); color: var(--green); }
+  .badge-ts  { background: rgba(74,158,255,0.15);  color: var(--blue); }
+  .badge-tsx { background: rgba(167,139,250,0.15); color: var(--purple); }
+
+  /* ── TECH STACK ────────────────────────────────── */
+  .stack { padding: 80px 0; border-top: 1px solid var(--border); }
+
+  .stack-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 16px;
+  }
+
+  .stack-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 16px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--r);
+    transition: border-color 0.2s;
+  }
+
+  .stack-item:hover { border-color: var(--border2); }
+
+  .stack-icon {
+    width: 38px; height: 38px;
+    border-radius: var(--r-sm);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.1rem;
+    flex-shrink: 0;
+  }
+
+  .stack-text h4 { font-size: 0.88rem; font-weight: 700; margin-bottom: 2px; }
+  .stack-text p  { font-size: 0.75rem; color: var(--muted); }
+
+  /* ── RULES TABLE ───────────────────────────────── */
+  .rules { padding: 80px 0; border-top: 1px solid var(--border); }
+
+  .rules-table {
+    width: 100%;
+    border-collapse: collapse;
+    border: 1px solid var(--border);
+    border-radius: var(--r);
+    overflow: hidden;
+  }
+
+  .rules-table th {
+    background: var(--surface);
+    padding: 12px 18px;
+    text-align: left;
+    font-size: 0.78rem;
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+    color: var(--muted);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .rules-table td {
+    padding: 12px 18px;
+    border-bottom: 1px solid var(--border);
+    font-size: 0.85rem;
+    vertical-align: top;
+  }
+
+  .rules-table tr:last-child td { border-bottom: none; }
+  .rules-table tr:hover td { background: rgba(255,255,255,0.02); }
+
+  .rules-table td:first-child { font-family: monospace; font-size: 0.8rem; color: var(--blue); }
+  .rules-table td:last-child  { color: var(--muted); }
+
+  .check { color: var(--green); font-weight: 700; }
+
+  /* ── QUICKSTART ────────────────────────────────── */
+  .quickstart { padding: 80px 0; border-top: 1px solid var(--border); }
+
+  .steps-list { display: flex; flex-direction: column; gap: 20px; max-width: 700px; margin: 0 auto; }
+
+  .step-card {
+    display: flex;
+    gap: 20px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--r);
+    padding: 20px 24px;
+    transition: border-color 0.2s;
+  }
+
+  .step-card:hover { border-color: var(--border2); }
+
+  .step-badge {
+    width: 34px; height: 34px;
+    border-radius: 50%;
+    background: rgba(247,147,26,0.12);
+    border: 1px solid rgba(247,147,26,0.3);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 0.85rem;
+    font-weight: 800;
+    color: var(--accent);
+    flex-shrink: 0;
+  }
+
+  .step-content h4 { font-size: 0.95rem; font-weight: 700; margin-bottom: 6px; }
+  .step-content p  { font-size: 0.85rem; color: var(--muted); margin-bottom: 10px; }
+
+  .code-block {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: var(--r-sm);
+    padding: 12px 14px;
+    font-family: 'Consolas', 'Cascadia Code', monospace;
+    font-size: 0.8rem;
+    color: var(--text);
+    overflow-x: auto;
+  }
+
+  .code-block .kw  { color: var(--accent); }
+  .code-block .str { color: var(--green); }
+  .code-block .cmt { color: var(--muted2); }
+  .code-block .var { color: var(--blue); }
+
+  /* ── FOOTER ────────────────────────────────────── */
+  footer {
+    position: relative;
+    z-index: 1;
+    border-top: 1px solid var(--border);
+    padding: 40px 24px;
+    text-align: center;
+    color: var(--muted);
+    font-size: 0.85rem;
+  }
+
+  footer .footer-logo {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 1rem;
+    font-weight: 700;
+    color: var(--text);
+    margin-bottom: 12px;
+  }
+
+  footer p { max-width: 500px; margin: 0 auto 8px; }
+
+  /* ── DIVIDERS ──────────────────────────────────── */
+  .tag {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 4px;
+    font-size: 0.72rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+
+  .tag-orange { background: rgba(247,147,26,0.12); color: var(--accent); border: 1px solid rgba(247,147,26,0.2); }
+  .tag-blue   { background: rgba(74,158,255,0.12);  color: var(--blue);   border: 1px solid rgba(74,158,255,0.2); }
+  .tag-green  { background: rgba(62,207,142,0.12);  color: var(--green);  border: 1px solid rgba(62,207,142,0.2); }
+  .tag-purple { background: rgba(167,139,250,0.12); color: var(--purple); border: 1px solid rgba(167,139,250,0.2); }
+
+  /* ── RESPONSIVE ────────────────────────────────── */
+  @media (max-width: 768px) {
+    nav { padding: 0 16px; }
+    nav .nav-links { display: none; }
+    .hero { padding: 60px 16px 40px; }
+    .arch-arrow { display: none; }
+    .arch-layer { max-width: 100%; }
+    .arch-diagram { gap: 16px; flex-direction: column; align-items: stretch; }
+    .arch-layer { max-width: 100%; flex-direction: row; flex-wrap: wrap; gap: 8px; }
+    .arch-label { width: 100%; }
+    .arch-box { min-width: calc(50% - 4px); flex: 1; }
+  }
+
+  /* ── SCROLL ANIMATION ──────────────────────────── */
+  .fade-up {
+    opacity: 0;
+    transform: translateY(24px);
+    transition: opacity 0.55s ease, transform 0.55s ease;
+  }
+  .fade-up.visible { opacity: 1; transform: translateY(0); }
+</style>
+</head>
+<body>
+
+<!-- Background orbs -->
+<div class="orb orb-1"></div>
+<div class="orb orb-2"></div>
+<div class="orb orb-3"></div>
+
+<!-- ── NAV ── -->
+<nav>
+  <div class="nav-logo">
+    <div class="icon">◈</div>
+    OpFi
+  </div>
+  <div class="nav-links">
+    <a href="#architecture">Architecture</a>
+    <a href="#contracts">Contracts</a>
+    <a href="#amm">AMM Math</a>
+    <a href="#structure">Files</a>
+    <a href="#quickstart">Quickstart</a>
+  </div>
+  <span class="nav-badge">⚡ OPNet Testnet</span>
+</nav>
+
+<!-- ── HERO ── -->
+<section class="hero">
+  <div class="hero-pill">
+    <span class="dot"></span>
+    Built on Bitcoin Layer 1 via OPNet
+  </div>
+  <h1>The <span class="accent">OpFi</span> DEX</h1>
+  <p class="hero-sub">
+    A fully decentralized exchange on Bitcoin — constant-product AMM,
+    OP_20 liquidity pools, and a swap router, all compiled to WebAssembly
+    and settled on Bitcoin L1 via Tapscript-encoded calldata.
+  </p>
+  <div class="hero-cta">
+    <a class="btn btn-primary" href="#quickstart">Get Started →</a>
+    <a class="btn btn-ghost" href="#contracts">View Contracts</a>
+  </div>
+
+  <div class="container">
+    <div class="stats fade-up">
+      <div class="stat">
+        <div class="stat-num">4<span class="unit"> contracts</span></div>
+        <div class="stat-label">AssemblyScript → WASM</div>
+      </div>
+      <div class="stat">
+        <div class="stat-num">0.3<span class="unit">%</span></div>
+        <div class="stat-label">Swap fee (x·y = k)</div>
+      </div>
+      <div class="stat">
+        <div class="stat-num">18<span class="unit"> dec</span></div>
+        <div class="stat-label">Token precision</div>
+      </div>
+      <div class="stat">
+        <div class="stat-num">35<span class="unit"> files</span></div>
+        <div class="stat-label">Contracts + Frontend + Scripts</div>
+      </div>
+      <div class="stat">
+        <div class="stat-num">L1<span class="unit"> BTC</span></div>
+        <div class="stat-label">No bridges, no wrapping</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ── ARCHITECTURE ── -->
+<section class="arch" id="architecture">
+  <div class="container">
+    <div class="section-title fade-up">
+      <h2>Architecture</h2>
+      <p>Four on-chain contracts connected by cross-contract calls, fronted by a React + Vite dApp.</p>
+    </div>
+
+    <div class="arch-diagram fade-up">
+
+      <div class="arch-layer">
+        <span class="arch-label">User / Wallet</span>
+        <div class="arch-box purple-border">
+          <span class="box-icon">👛</span>
+          <div class="box-name">OP_WALLET</div>
+          <div class="box-desc">ML-DSA signing, no PSBT leakage</div>
+        </div>
+        <div class="arch-box purple-border">
+          <span class="box-icon">🖥️</span>
+          <div class="box-name">React + Vite</div>
+          <div class="box-desc">SwapPanel · LiquidityPanel</div>
+        </div>
+      </div>
+
+      <div class="arch-arrow">→</div>
+
+      <div class="arch-layer">
+        <span class="arch-label">Entry Point</span>
+        <div class="arch-box blue-border">
+          <span class="box-icon">🔀</span>
+          <div class="box-name">Router</div>
+          <div class="box-desc">swapExactIn · swapExactOut · addLiquidity · removeLiquidity</div>
+        </div>
+        <div class="arch-box blue-border">
+          <span class="box-icon">🏭</span>
+          <div class="box-name">Factory</div>
+          <div class="box-desc">Pool registry — getPool(tokenA, tokenB)</div>
+        </div>
+      </div>
+
+      <div class="arch-arrow">→</div>
+
+      <div class="arch-layer">
+        <span class="arch-label">Core AMM</span>
+        <div class="arch-box green-border">
+          <span class="box-icon">🌊</span>
+          <div class="box-name">LiquidityPool</div>
+          <div class="box-desc">x·y=k · LP tokens (OP_20) · 0.3% fee</div>
+        </div>
+        <div class="arch-box orange-border">
+          <span class="box-icon">🪙</span>
+          <div class="box-name">OpFiToken</div>
+          <div class="box-desc">OP_20 · transferFrom · approve</div>
+        </div>
+      </div>
+
+      <div class="arch-arrow">→</div>
+
+      <div class="arch-layer">
+        <span class="arch-label">Settlement</span>
+        <div class="arch-box" style="border-color: rgba(247,147,26,0.5);">
+          <span class="box-icon">₿</span>
+          <div class="box-name">Bitcoin L1</div>
+          <div class="box-desc">Tapscript calldata · OPNet VM · WASM execution</div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<!-- ── CONTRACTS ── -->
+<section class="contracts" id="contracts">
+  <div class="container">
+    <div class="section-title fade-up">
+      <h2>Smart Contracts</h2>
+      <p>All contracts compile to WASM via AssemblyScript + <code style="color:var(--accent);font-size:0.85em">@btc-vision/btc-runtime</code>.</p>
+    </div>
+
+    <div class="contract-grid">
+
+      <!-- OpFiToken -->
+      <div class="contract-card orange fade-up">
+        <div class="contract-header">
+          <div class="contract-icon">🪙</div>
+          <div class="contract-title">
+            <h3>OpFiToken</h3>
+            <p>src/token/OpFiToken.ts</p>
+          </div>
+        </div>
+        <p class="contract-desc">
+          Standard OP_20 fungible token with a deployer-restricted mint.
+          1 billion max supply at 18 decimals. Base for all pool pairs.
+        </p>
+        <div class="method-list">
+          <div class="method">
+            <span class="method-name">mint</span>
+            <span class="method-sig">(to: address, amount: uint256) → bool</span>
+          </div>
+          <div class="method">
+            <span class="method-name">transfer</span>
+            <span class="method-sig">(to: address, amount: uint256) → bool</span>
+          </div>
+          <div class="method">
+            <span class="method-name">approve</span>
+            <span class="method-sig">(spender: address, amount: uint256)</span>
+          </div>
+          <div class="method">
+            <span class="method-name">transferFrom</span>
+            <span class="method-sig">(from, to: address, amount: uint256)</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- LiquidityPool -->
+      <div class="contract-card green fade-up">
+        <div class="contract-header">
+          <div class="contract-icon">🌊</div>
+          <div class="contract-title">
+            <h3>LiquidityPool</h3>
+            <p>src/pool/LiquidityPool.ts</p>
+          </div>
+        </div>
+        <p class="contract-desc">
+          Constant-product AMM that <em>is itself</em> the LP token (extends OP_20).
+          Implements Newton's-method integer √ for first-liquidity seeding.
+          0.3% fee baked into the swap formula.
+        </p>
+        <div class="method-list">
+          <div class="method">
+            <span class="method-name">addLiquidity</span>
+            <span class="method-sig">(tokenA, tokenB, amt0, amt1, to)</span>
+          </div>
+          <div class="method">
+            <span class="method-name">swap</span>
+            <span class="method-sig">(amountIn, amountOutMin, tokenIn, to)</span>
+          </div>
+          <div class="method">
+            <span class="method-name">removeLiquidity</span>
+            <span class="method-sig">(liquidity, min0, min1, to)</span>
+          </div>
+          <div class="method">
+            <span class="method-name">getReserves</span>
+            <span class="method-sig">() → (reserve0, reserve1)</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Factory -->
+      <div class="contract-card blue fade-up">
+        <div class="contract-header">
+          <div class="contract-icon">🏭</div>
+          <div class="contract-title">
+            <h3>Factory</h3>
+            <p>src/factory/Factory.ts</p>
+          </div>
+        </div>
+        <p class="contract-desc">
+          Pool registry. Deployer registers each new pool after deployment.
+          Pair keys are order-independent via a commutative djb2 hash of sorted
+          token address strings.
+        </p>
+        <div class="method-list">
+          <div class="method">
+            <span class="method-name">registerPool</span>
+            <span class="method-sig">(tokenA, tokenB, pool) → bool</span>
+          </div>
+          <div class="method">
+            <span class="method-name">getPool</span>
+            <span class="method-sig">(tokenA, tokenB) → poolHash</span>
+          </div>
+          <div class="method">
+            <span class="method-name">poolCount</span>
+            <span class="method-sig">() → uint256</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Router -->
+      <div class="contract-card purple fade-up">
+        <div class="contract-header">
+          <div class="contract-icon">🔀</div>
+          <div class="contract-title">
+            <h3>Router</h3>
+            <p>src/router/Router.ts</p>
+          </div>
+        </div>
+        <p class="contract-desc">
+          User-facing entry point. Validates slippage, resolves pools via Factory,
+          orchestrates approve → transfer → swap via
+          <code style="font-size:0.78em">Blockchain.call()</code>. Includes
+          pure-math quote helpers with no gas cost.
+        </p>
+        <div class="method-list">
+          <div class="method">
+            <span class="method-name">swapExactIn</span>
+            <span class="method-sig">(amtIn, amtOutMin, tokIn, tokOut, to)</span>
+          </div>
+          <div class="method">
+            <span class="method-name">swapExactOut</span>
+            <span class="method-sig">(amtOut, amtInMax, tokIn, tokOut, to)</span>
+          </div>
+          <div class="method">
+            <span class="method-name">getAmountOut</span>
+            <span class="method-sig">(amtIn, resIn, resOut) → amtOut</span>
+          </div>
+          <div class="method">
+            <span class="method-name">getAmountIn</span>
+            <span class="method-sig">(amtOut, resIn, resOut) → amtIn</span>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<!-- ── AMM MATH ── -->
+<section class="formula" id="amm">
+  <div class="container">
+    <div class="section-title fade-up">
+      <h2>AMM Mathematics</h2>
+      <p>Uniswap V2-compatible constant-product formula implemented with SafeMath u256.</p>
+    </div>
+
+    <div class="formula-grid">
+
+      <div class="formula-card fade-up">
+        <h3>Swap Output — getAmountOut</h3>
+        <div class="formula-eq">
+          amountOut = (amountIn × 997 × reserveOut)<br>
+          ─────────────────────────────────<br>
+          (reserveIn × 1000) + (amountIn × 997)
+          <span class="comment">// 0.3% fee deducted from input before pricing</span>
+        </div>
+        <div class="formula-steps">
+          <div class="formula-step">
+            <span class="step-num">1</span>
+            <span class="step-text">Multiply <code>amountIn × 997</code> to remove 0.3% fee from numerator</span>
+          </div>
+          <div class="formula-step">
+            <span class="step-num">2</span>
+            <span class="step-text">Denominator grows by <code>reserveIn × 1000</code> so the pool stays over-collateralised</span>
+          </div>
+          <div class="formula-step">
+            <span class="step-num">3</span>
+            <span class="step-text">Result: <code>newReserveIn × newReserveOut ≥ k</code> always holds</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="formula-card fade-up">
+        <h3>First Liquidity — LP Minting</h3>
+        <div class="formula-eq">
+          liquidity = √(amount0 × amount1) − 1000
+          <span class="comment">// Newton's method integer sqrt on u256</span>
+        </div>
+        <div class="formula-steps">
+          <div class="formula-step">
+            <span class="step-num">1</span>
+            <span class="step-text">First depositor: geometric mean of amounts minus <code>MINIMUM_LIQUIDITY = 1000</code></span>
+          </div>
+          <div class="formula-step">
+            <span class="step-num">2</span>
+            <span class="step-text">1000 LP tokens permanently locked to <code>Address.dead()</code> to prevent 0-liquidity attacks</span>
+          </div>
+          <div class="formula-step">
+            <span class="step-num">3</span>
+            <span class="step-text">Subsequent depositors: <code>min(amt0 × supply / res0, amt1 × supply / res1)</code></span>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<!-- ── FILE TREE ── -->
+<section class="tree" id="structure">
+  <div class="container">
+    <div class="section-title fade-up">
+      <h2>Project Structure</h2>
+      <p>npm workspaces monorepo — contracts, frontend, and deployment scripts as separate packages.</p>
+    </div>
+
+    <div class="tree-grid">
+
+      <div class="tree-card fade-up">
+        <div class="tree-header" style="color:var(--green)">
+          <span class="dot" style="background:var(--green)"></span>
+          contracts/ — AssemblyScript
+        </div>
+        <div class="tree-body">
+          <div class="tree-line"><span class="tree-dir">src/</span></div>
+          <div class="tree-line"><span class="tree-indent">├─ </span><span class="tree-dir">token/</span></div>
+          <div class="tree-line"><span class="tree-indent">│  ├─ </span><span class="tree-file">OpFiToken</span><span class="tree-ext">.ts</span><span class="tree-badge badge-as">AS</span></div>
+          <div class="tree-line"><span class="tree-indent">│  └─ </span><span class="tree-file">index</span><span class="tree-ext">.ts</span></div>
+          <div class="tree-line"><span class="tree-indent">├─ </span><span class="tree-dir">pool/</span></div>
+          <div class="tree-line"><span class="tree-indent">│  ├─ </span><span class="tree-file">LiquidityPool</span><span class="tree-ext">.ts</span><span class="tree-badge badge-as">AS</span></div>
+          <div class="tree-line"><span class="tree-indent">│  └─ </span><span class="tree-file">index</span><span class="tree-ext">.ts</span></div>
+          <div class="tree-line"><span class="tree-indent">├─ </span><span class="tree-dir">factory/</span></div>
+          <div class="tree-line"><span class="tree-indent">│  ├─ </span><span class="tree-file">Factory</span><span class="tree-ext">.ts</span><span class="tree-badge badge-as">AS</span></div>
+          <div class="tree-line"><span class="tree-indent">│  └─ </span><span class="tree-file">index</span><span class="tree-ext">.ts</span></div>
+          <div class="tree-line"><span class="tree-indent">└─ </span><span class="tree-dir">router/</span></div>
+          <div class="tree-line"><span class="tree-indent">&nbsp;&nbsp; ├─ </span><span class="tree-file">Router</span><span class="tree-ext">.ts</span><span class="tree-badge badge-as">AS</span></div>
+          <div class="tree-line"><span class="tree-indent">&nbsp;&nbsp; └─ </span><span class="tree-file">index</span><span class="tree-ext">.ts</span></div>
+          <div class="tree-line">&nbsp;</div>
+          <div class="tree-line"><span class="tree-file">asconfig</span><span class="tree-ext">.json</span></div>
+          <div class="tree-line"><span class="tree-file">package</span><span class="tree-ext">.json</span></div>
+        </div>
+      </div>
+
+      <div class="tree-card fade-up">
+        <div class="tree-header" style="color:var(--purple)">
+          <span class="dot" style="background:var(--purple)"></span>
+          frontend/ — React + Vite
+        </div>
+        <div class="tree-body">
+          <div class="tree-line"><span class="tree-dir">src/</span></div>
+          <div class="tree-line"><span class="tree-indent">├─ </span><span class="tree-dir">config/</span></div>
+          <div class="tree-line"><span class="tree-indent">│  └─ </span><span class="tree-file">contracts</span><span class="tree-ext">.ts</span><span class="tree-badge badge-ts">TS</span></div>
+          <div class="tree-line"><span class="tree-indent">├─ </span><span class="tree-dir">services/</span></div>
+          <div class="tree-line"><span class="tree-indent">│  └─ </span><span class="tree-file">ContractService</span><span class="tree-ext">.ts</span><span class="tree-badge badge-ts">TS</span></div>
+          <div class="tree-line"><span class="tree-indent">├─ </span><span class="tree-dir">hooks/</span></div>
+          <div class="tree-line"><span class="tree-indent">│  ├─ </span><span class="tree-file">useOpNet</span><span class="tree-ext">.ts</span><span class="tree-badge badge-ts">TS</span></div>
+          <div class="tree-line"><span class="tree-indent">│  └─ </span><span class="tree-file">useSwap</span><span class="tree-ext">.ts</span><span class="tree-badge badge-ts">TS</span></div>
+          <div class="tree-line"><span class="tree-indent">├─ </span><span class="tree-dir">components/</span></div>
+          <div class="tree-line"><span class="tree-indent">│  ├─ </span><span class="tree-file">WalletConnect</span><span class="tree-ext">.tsx</span><span class="tree-badge badge-tsx">TSX</span></div>
+          <div class="tree-line"><span class="tree-indent">│  ├─ </span><span class="tree-file">SwapPanel</span><span class="tree-ext">.tsx</span><span class="tree-badge badge-tsx">TSX</span></div>
+          <div class="tree-line"><span class="tree-indent">│  └─ </span><span class="tree-file">LiquidityPanel</span><span class="tree-ext">.tsx</span><span class="tree-badge badge-tsx">TSX</span></div>
+          <div class="tree-line"><span class="tree-indent">├─ </span><span class="tree-file">App</span><span class="tree-ext">.tsx</span><span class="tree-badge badge-tsx">TSX</span></div>
+          <div class="tree-line"><span class="tree-indent">└─ </span><span class="tree-file">main</span><span class="tree-ext">.tsx</span></div>
+          <div class="tree-line">&nbsp;</div>
+          <div class="tree-line"><span class="tree-dir">scripts/</span></div>
+          <div class="tree-line"><span class="tree-indent">├─ </span><span class="tree-file">deploy</span><span class="tree-ext">.ts</span><span class="tree-badge badge-ts">TS</span></div>
+          <div class="tree-line"><span class="tree-indent">└─ </span><span class="tree-file">addLiquidity</span><span class="tree-ext">.ts</span><span class="tree-badge badge-ts">TS</span></div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<!-- ── TECH STACK ── -->
+<section class="stack" id="stack">
+  <div class="container">
+    <div class="section-title fade-up">
+      <h2>Tech Stack</h2>
+      <p>All OPNet-native packages — no EVM bridges, no wrapping, no custody.</p>
+    </div>
+
+    <div class="stack-grid">
+
+      <div class="stack-item fade-up">
+        <div class="stack-icon" style="background:rgba(62,207,142,0.12);color:var(--green)">⚙️</div>
+        <div class="stack-text">
+          <h4>AssemblyScript</h4>
+          <p>@btc-vision/assemblyscript fork with closure support</p>
+        </div>
+      </div>
+
+      <div class="stack-item fade-up">
+        <div class="stack-icon" style="background:rgba(247,147,26,0.12);color:var(--accent)">🦾</div>
+        <div class="stack-text">
+          <h4>btc-runtime</h4>
+          <p>OPNet contract runtime — OP_NET, OP20, storage, SafeMath</p>
+        </div>
+      </div>
+
+      <div class="stack-item fade-up">
+        <div class="stack-icon" style="background:rgba(74,158,255,0.12);color:var(--blue)">📦</div>
+        <div class="stack-text">
+          <h4>opnet (npm)</h4>
+          <p>getContract → simulate → sendTransaction</p>
+        </div>
+      </div>
+
+      <div class="stack-item fade-up">
+        <div class="stack-icon" style="background:rgba(167,139,250,0.12);color:var(--purple)">⚛️</div>
+        <div class="stack-text">
+          <h4>React 19 + Vite 6</h4>
+          <p>Frontend dApp with hooks-first architecture</p>
+        </div>
+      </div>
+
+      <div class="stack-item fade-up">
+        <div class="stack-icon" style="background:rgba(247,147,26,0.12);color:var(--accent)">₿</div>
+        <div class="stack-text">
+          <h4>@btc-vision/bitcoin</h4>
+          <p>networks.opnetTestnet — never bitcoinjs-lib</p>
+        </div>
+      </div>
+
+      <div class="stack-item fade-up">
+        <div class="stack-icon" style="background:rgba(62,207,142,0.12);color:var(--green)">🔐</div>
+        <div class="stack-text">
+          <h4>@btc-vision/walletconnect</h4>
+          <p>OP_WALLET integration, ML-DSA signing</p>
+        </div>
+      </div>
+
+      <div class="stack-item fade-up">
+        <div class="stack-icon" style="background:rgba(74,158,255,0.12);color:var(--blue)">🚀</div>
+        <div class="stack-text">
+          <h4>@btc-vision/transaction</h4>
+          <p>TransactionFactory — deployments only, never contract calls</p>
+        </div>
+      </div>
+
+      <div class="stack-item fade-up">
+        <div class="stack-icon" style="background:rgba(167,139,250,0.12);color:var(--purple)">📐</div>
+        <div class="stack-text">
+          <h4>TypeScript Law 2026</h4>
+          <p>Strict types · no any · #private · readonly · bigint for sats</p>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<!-- ── RULES ── -->
+<section class="rules">
+  <div class="container">
+    <div class="section-title fade-up">
+      <h2>OPNet Rules Applied</h2>
+      <p>Every rule from the OPNet development guidelines is enforced across all files.</p>
+    </div>
+
+    <table class="rules-table fade-up">
+      <thead>
+        <tr>
+          <th>Rule</th>
+          <th>Status</th>
+          <th>Applied Where</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>ML-DSA only (no ECDSA)</td>
+          <td><span class="check">✓</span></td>
+          <td>All signature verification; scripts use <code>wallet.mldsaKeypair</code></td>
+        </tr>
+        <tr>
+          <td>signer: null on frontend</td>
+          <td><span class="check">✓</span></td>
+          <td>Every <code>sendTransaction()</code> in useSwap.ts and LiquidityPanel.tsx</td>
+        </tr>
+        <tr>
+          <td>signer: keypair on backend</td>
+          <td><span class="check">✓</span></td>
+          <td>deploy.ts and addLiquidity.ts use both keypair + mldsaKeypair</td>
+        </tr>
+        <tr>
+          <td>No raw PSBT</td>
+          <td><span class="check">✓</span></td>
+          <td>Zero occurrences of new Psbt() anywhere</td>
+        </tr>
+        <tr>
+          <td>TransactionFactory = deploy only</td>
+          <td><span class="check">✓</span></td>
+          <td>scripts/deploy.ts only; contract calls use getContract → simulate</td>
+        </tr>
+        <tr>
+          <td>networks.opnetTestnet</td>
+          <td><span class="check">✓</span></td>
+          <td>All network references; never networks.testnet</td>
+        </tr>
+        <tr>
+          <td>@method() with all params</td>
+          <td><span class="check">✓</span></td>
+          <td>Every method in all 4 contracts declares full ABI params</td>
+        </tr>
+        <tr>
+          <td>onDeployment for storage init</td>
+          <td><span class="check">✓</span></td>
+          <td>All contracts; constructors only call super() + declare pointers</td>
+        </tr>
+        <tr>
+          <td>SafeMath everywhere</td>
+          <td><span class="check">✓</span></td>
+          <td>All arithmetic in LiquidityPool, Router, Factory</td>
+        </tr>
+        <tr>
+          <td>No bare Map&lt;Address, T&gt;</td>
+          <td><span class="check">✓</span></td>
+          <td>StoredMapU256 in Factory, StoredString for address fields</td>
+        </tr>
+        <tr>
+          <td>Always simulate first</td>
+          <td><span class="check">✓</span></td>
+          <td>useSwap.ts: simulateSwap() must succeed before executeSwap()</td>
+        </tr>
+        <tr>
+          <td>No import for transform globals</td>
+          <td><span class="check">✓</span></td>
+          <td>@method, @returns, @emit, ABIDataTypes never imported</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ── QUICKSTART ── -->
+<section class="quickstart" id="quickstart">
+  <div class="container">
+    <div class="section-title fade-up">
+      <h2>Quickstart</h2>
+      <p>From clone to live DEX on OPNet Testnet.</p>
+    </div>
+
+    <div class="steps-list">
+
+      <div class="step-card fade-up">
+        <div class="step-badge">1</div>
+        <div class="step-content">
+          <h4>Install dependencies</h4>
+          <p>Each workspace installs its own packages. Start with contracts.</p>
+          <div class="code-block">
+<span class="cmt"># Root workspace</span>
+<span class="kw">cd</span> opfi &amp;&amp; <span class="kw">npm</span> install
+
+<span class="cmt"># Contracts (AssemblyScript)</span>
+<span class="kw">cd</span> contracts
+<span class="kw">npm</span> uninstall assemblyscript 2&gt;/dev/null
+<span class="kw">npx</span> npm-check-updates -u &amp;&amp; <span class="kw">npm</span> install --prefer-online
+          </div>
+        </div>
+      </div>
+
+      <div class="step-card fade-up">
+        <div class="step-badge">2</div>
+        <div class="step-content">
+          <h4>Build the contracts</h4>
+          <p>Compiles all 4 contracts to WASM via asc.</p>
+          <div class="code-block">
+<span class="kw">npm</span> run build
+<span class="cmt"># → build/OpFiToken.wasm</span>
+<span class="cmt"># → build/LiquidityPool.wasm</span>
+<span class="cmt"># → build/Factory.wasm</span>
+<span class="cmt"># → build/Router.wasm</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="step-card fade-up">
+        <div class="step-badge">3</div>
+        <div class="step-content">
+          <h4>Deploy to OPNet Testnet</h4>
+          <p>Set your seed phrase, run the deploy script. Addresses are printed to console.</p>
+          <div class="code-block">
+<span class="kw">cd</span> ../scripts &amp;&amp; <span class="kw">npm</span> install
+<span class="var">MNEMONIC</span>=<span class="str">"your twenty four word seed phrase …"</span> \
+  <span class="kw">npx</span> tsx deploy.ts
+
+<span class="cmt"># Outputs:</span>
+<span class="cmt"># { token: "opt1q…", factory: "opt1q…", … }</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="step-card fade-up">
+        <div class="step-badge">4</div>
+        <div class="step-content">
+          <h4>Paste addresses into frontend config</h4>
+          <p>Edit <code>frontend/src/config/contracts.ts</code> — fill in the deployed addresses.</p>
+          <div class="code-block">
+<span class="cmt">// frontend/src/config/contracts.ts</span>
+[networks.opnetTestnet, {
+  <span class="var">token</span>:   <span class="str">'opt1q…your-token-address'</span>,
+  <span class="var">factory</span>: <span class="str">'opt1q…your-factory-address'</span>,
+  <span class="var">router</span>:  <span class="str">'opt1q…your-router-address'</span>,
+  <span class="var">pools</span>:   { <span class="str">'token0:token1'</span>: <span class="str">'opt1q…'</span> },
+}]
+          </div>
+        </div>
+      </div>
+
+      <div class="step-card fade-up">
+        <div class="step-badge">5</div>
+        <div class="step-content">
+          <h4>Add initial liquidity</h4>
+          <p>Seeds the first pool so swaps are immediately possible.</p>
+          <div class="code-block">
+<span class="var">MNEMONIC</span>=<span class="str">"…"</span> \
+<span class="var">POOL</span>=<span class="str">"opt1q…pool"</span> \
+<span class="var">TOKEN</span>=<span class="str">"opt1q…token"</span> \
+  <span class="kw">npx</span> tsx addLiquidity.ts
+          </div>
+        </div>
+      </div>
+
+      <div class="step-card fade-up">
+        <div class="step-badge">6</div>
+        <div class="step-content">
+          <h4>Launch the frontend</h4>
+          <p>Vite dev server starts on port 3000. Connect OP_WALLET and start swapping.</p>
+          <div class="code-block">
+<span class="kw">cd</span> ../frontend &amp;&amp; <span class="kw">npm</span> install
+<span class="kw">npm</span> run dev
+<span class="cmt"># → http://localhost:3000</span>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<!-- ── FOOTER ── -->
+<footer>
+  <div class="footer-logo">
+    <span style="color:var(--accent)">◈</span>
+    OpFi DEX
+  </div>
+  <p>Decentralized exchange on Bitcoin Layer 1 via <a href="https://opnet.org" target="_blank" rel="noreferrer">OPNet</a> — Tapscript calldata, WASM execution, no bridges.</p>
+  <p style="color:var(--muted2);font-size:0.78rem;margin-top:8px">
+    OpFiToken · LiquidityPool · Factory · Router &nbsp;·&nbsp; MIT License
+  </p>
+</footer>
+
+<script>
+  // Intersection Observer for scroll-triggered animations
+  const observer = new IntersectionObserver(
+    (entries) => {
+      entries.forEach((entry) => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('visible');
+        }
+      });
+    },
+    { threshold: 0.12 }
+  );
+
+  document.querySelectorAll('.fade-up').forEach((el, i) => {
+    el.style.transitionDelay = `${(i % 4) * 0.07}s`;
+    observer.observe(el);
+  });
+</script>
+
+</body>
+</html>

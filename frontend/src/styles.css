@@ -1,0 +1,334 @@
+/* ─── Reset & base ───────────────────────────────────────────────── */
+*,
+*::before,
+*::after {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+:root {
+    --bg: #0d0f14;
+    --surface: #161b25;
+    --surface-2: #1e2535;
+    --border: #2a3345;
+    --accent: #f7931a; /* Bitcoin orange */
+    --accent-hover: #e8860f;
+    --text: #e8eaf0;
+    --text-muted: #7a8599;
+    --danger: #e05252;
+    --success: #4caf82;
+    --radius: 12px;
+    --radius-sm: 8px;
+    font-family: 'Inter', system-ui, sans-serif;
+}
+
+body {
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+}
+
+/* ─── Layout ─────────────────────────────────────────────────────── */
+.app {
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+}
+
+.app-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 16px 24px;
+    border-bottom: 1px solid var(--border);
+    background: var(--surface);
+}
+
+.app-main {
+    flex: 1;
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    padding: 40px 16px;
+}
+
+.app-footer {
+    padding: 16px 24px;
+    text-align: center;
+    color: var(--text-muted);
+    font-size: 0.85rem;
+    border-top: 1px solid var(--border);
+}
+
+.app-footer a {
+    color: var(--accent);
+    text-decoration: none;
+}
+
+/* ─── Logo ───────────────────────────────────────────────────────── */
+.logo {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.logo-icon {
+    font-size: 1.4rem;
+    color: var(--accent);
+}
+
+.logo-text {
+    font-size: 1.2rem;
+    font-weight: 700;
+    letter-spacing: -0.5px;
+}
+
+.logo-sub {
+    font-size: 0.75rem;
+    color: var(--text-muted);
+    margin-left: 2px;
+}
+
+/* ─── Nav ────────────────────────────────────────────────────────── */
+.main-nav {
+    display: flex;
+    gap: 4px;
+    background: var(--surface-2);
+    padding: 4px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border);
+}
+
+.nav-btn {
+    padding: 6px 16px;
+    border: none;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--text-muted);
+    cursor: pointer;
+    font-size: 0.9rem;
+    font-weight: 500;
+    transition:
+        background 0.15s,
+        color 0.15s;
+}
+
+.nav-btn.active,
+.nav-btn:hover {
+    background: var(--surface);
+    color: var(--text);
+}
+
+/* ─── Wallet ─────────────────────────────────────────────────────── */
+.wallet-connected {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.network-badge {
+    padding: 3px 8px;
+    border-radius: 99px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    background: #1a2740;
+    color: #5b9cf6;
+    border: 1px solid #2a4070;
+}
+
+.wallet-address {
+    font-size: 0.85rem;
+    font-family: monospace;
+    color: var(--text-muted);
+}
+
+/* ─── Buttons ────────────────────────────────────────────────────── */
+.btn {
+    padding: 10px 20px;
+    border-radius: var(--radius-sm);
+    border: none;
+    cursor: pointer;
+    font-size: 0.9rem;
+    font-weight: 600;
+    transition:
+        background 0.15s,
+        opacity 0.15s;
+}
+
+.btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+}
+
+.btn-primary {
+    background: var(--accent);
+    color: #000;
+}
+
+.btn-primary:hover:not(:disabled) {
+    background: var(--accent-hover);
+}
+
+.btn-secondary {
+    background: var(--surface-2);
+    color: var(--text);
+    border: 1px solid var(--border);
+}
+
+.btn-secondary:hover:not(:disabled) {
+    background: var(--border);
+}
+
+.btn-full {
+    width: 100%;
+    padding: 14px;
+    font-size: 1rem;
+    margin-top: 12px;
+}
+
+/* ─── Panel ──────────────────────────────────────────────────────── */
+.panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 24px;
+    width: 100%;
+    max-width: 480px;
+}
+
+.panel h2 {
+    font-size: 1.1rem;
+    font-weight: 600;
+    margin-bottom: 20px;
+    color: var(--text);
+}
+
+/* ─── Input group ────────────────────────────────────────────────── */
+.input-group {
+    position: relative;
+    margin-bottom: 12px;
+}
+
+.input-group label {
+    display: block;
+    font-size: 0.8rem;
+    color: var(--text-muted);
+    margin-bottom: 6px;
+}
+
+.input-group input {
+    width: 100%;
+    padding: 12px 70px 12px 14px;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    color: var(--text);
+    font-size: 1rem;
+    outline: none;
+    transition: border-color 0.15s;
+}
+
+.input-group input:focus {
+    border-color: var(--accent);
+}
+
+.input-group input:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.token-label {
+    position: absolute;
+    right: 14px;
+    top: 50%;
+    transform: translateY(30%);
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--accent);
+}
+
+/* ─── Quote box ──────────────────────────────────────────────────── */
+.quote-box {
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 14px;
+    margin: 12px 0;
+}
+
+.quote-row {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.875rem;
+    padding: 3px 0;
+    color: var(--text-muted);
+}
+
+.quote-row span:last-child {
+    color: var(--text);
+    font-weight: 500;
+}
+
+.danger {
+    color: var(--danger) !important;
+}
+
+/* ─── Tabs ───────────────────────────────────────────────────────── */
+.tab-bar {
+    display: flex;
+    gap: 4px;
+    background: var(--surface-2);
+    padding: 4px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border);
+    margin-bottom: 20px;
+}
+
+.tab {
+    flex: 1;
+    padding: 8px;
+    border: none;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--text-muted);
+    cursor: pointer;
+    font-weight: 500;
+    transition:
+        background 0.15s,
+        color 0.15s;
+}
+
+.tab.active {
+    background: var(--surface);
+    color: var(--text);
+}
+
+/* ─── Messages ───────────────────────────────────────────────────── */
+.error-banner {
+    background: rgba(224, 82, 82, 0.12);
+    border: 1px solid rgba(224, 82, 82, 0.35);
+    border-radius: var(--radius-sm);
+    padding: 10px 14px;
+    font-size: 0.875rem;
+    color: var(--danger);
+    margin-bottom: 14px;
+}
+
+.tx-success {
+    margin-top: 14px;
+    font-size: 0.85rem;
+    color: var(--success);
+}
+
+.tx-success a {
+    color: var(--success);
+    font-family: monospace;
+}
+
+.hint {
+    font-size: 0.82rem;
+    color: var(--text-muted);
+    text-align: center;
+    margin: 8px 0;
+}

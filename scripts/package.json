@@ -1,0 +1,28 @@
+{
+    "name": "@opfi/scripts",
+    "version": "1.0.0",
+    "private": true,
+    "type": "module",
+    "scripts": {
+        "deploy": "npx tsx deploy.ts",
+        "add-liquidity": "npx tsx addLiquidity.ts",
+        "format": "prettier --write .",
+        "lint": "eslint . --fix",
+        "typecheck": "tsc --noEmit"
+    },
+    "dependencies": {
+        "@btc-vision/bitcoin": "rc",
+        "@btc-vision/bip32": "latest",
+        "@btc-vision/ecpair": "latest",
+        "@btc-vision/transaction": "rc",
+        "opnet": "rc"
+    },
+    "devDependencies": {
+        "@eslint/js": "^10.0.1",
+        "eslint": "^10.0.0",
+        "prettier": "latest",
+        "tsx": "latest",
+        "typescript": "^5.9.3",
+        "typescript-eslint": "^8.56.0"
+    }
+}
